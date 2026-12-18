@@ -1,0 +1,228 @@
+diff --git a/ConstEnums.h b/ConstEnums.h
+index 3fbd606..1619aad 100644
+--- a/ConstEnums.h
++++ b/ConstEnums.h
+@@ -122,7 +122,8 @@ enum ChallengePage
+     CHALLENGE_PAGE_CHALLENGE = 1,
+     CHALLENGE_PAGE_LIMBO = 2,
+     CHALLENGE_PAGE_PUZZLE = 3,
+-    MAX_CHALLANGE_PAGES = 4
++    CHALLENGE_PAGE_EXPANSION = 4,
++    MAX_CHALLANGE_PAGES = 5
+ };
+ enum ChallengeState
+ {
+@@ -426,6 +427,8 @@ enum GameMode
+     GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS,
+     GAMEMODE_UPSELL,
+     GAMEMODE_INTRO,
++    GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3,
++    GAMEMODE_CHALLENGE_ZOMBOTANY_3,
+     NUM_GAME_MODES
+ };
+ enum GameObjectType
+diff --git a/Lawn/Board.cpp b/Lawn/Board.cpp
+index 8885490..0a5ae7a 100644
+--- a/Lawn/Board.cpp
++++ b/Lawn/Board.cpp
+@@ -607,8 +607,8 @@ void Board::PickZombieWaves()
+ 				 aGameMode == GameMode::GAMEMODE_CHALLENGE_INVISIGHOUL)
+ 			mNumWaves = 20;
+ 		else if (mApp->IsStormyNightLevel() || mApp->IsLittleTroubleLevel() || mApp->IsBungeeBlitzLevel() ||
+-				 aGameMode == GameMode::GAMEMODE_CHALLENGE_COLUMN || mApp->IsShovelLevel() || aGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 ||
+-				 aGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2 || aGameMode == GameMode::GAMEMODE_CHALLENGE_POGO_PARTY)
++				 aGameMode == GameMode::GAMEMODE_CHALLENGE_COLUMN || mApp->IsShovelLevel() || aGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 || aGameMode == GameMode::GAMEMODE_CHALLENGE_ZOMBOTANY_3 ||
++				 aGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2 || aGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3 || aGameMode == GameMode::GAMEMODE_CHALLENGE_POGO_PARTY)
+ 			mNumWaves = 30;
+ 		else
+ 			mNumWaves = 40;
+@@ -665,13 +665,18 @@ void Board::PickZombieWaves()
+ 			aZombiePoints = aWave / 3 + 1;
+ 		}
+ 
++		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZOMBOTANY_3)
++		{
++			aZombiePoints += aWave / 4 + 1;
++		}
++
+ 		// ���Ĳ����������
+ 		if (aIsFlagWave)
+ 		{
+ 			int aPlainZombiesNum = min(aZombiePoints, 8);
+ 			aZombiePoints *= 2.5f;
+ 
+-			if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
++			if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZOMBOTANY_3)
+ 			{
+ 				for (int _i = 0; _i < aPlainZombiesNum; _i++)
+ 				{
+@@ -914,6 +919,7 @@ void Board::PickBackground()
+ 	case GameMode::GAMEMODE_CHALLENGE_SLOT_MACHINE:
+ 	case GameMode::GAMEMODE_CHALLENGE_SEEING_STARS:
+ 	case GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2:
++	case GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3:
+ 	case GameMode::GAMEMODE_CHALLENGE_ART_CHALLENGE_WALLNUT:
+ 	case GameMode::GAMEMODE_CHALLENGE_SUNNY_DAY:
+ 	case GameMode::GAMEMODE_CHALLENGE_RESODDED:
+@@ -964,6 +970,7 @@ void Board::PickBackground()
+ 	case GameMode::GAMEMODE_CHALLENGE_SPEED:
+ 	case GameMode::GAMEMODE_CHALLENGE_LAST_STAND:
+ 	case GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2:
++	case GameMode::GAMEMODE_CHALLENGE_ZOMBOTANY_3:
+ 	case GameMode::GAMEMODE_UPSELL:
+ 	case GameMode::GAMEMODE_INTRO:
+ 		mBackground = BackgroundType::BACKGROUND_3_POOL;
+@@ -4963,7 +4970,7 @@ void Board::SpawnZombiesFromSky()
+ //0x412CE0
+ void Board::SpawnZombiesFromGraves()
+ {
+-	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
++	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZOMBOTANY_3)
+ 		return;
+ 
+ 	if (StageHasRoof())
+@@ -8273,7 +8280,7 @@ void Board::KeyChar(SexyChar theChar)
+ 		}
+ 	}
+ 
+-	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
++	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 || mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZOMBOTANY_3)
+ 	{
+ 		if (theChar == _S('w'))
+ 		{
+diff --git a/Lawn/Challenge.cpp b/Lawn/Challenge.cpp
+index f8acc09..048b896 100644
+--- a/Lawn/Challenge.cpp
++++ b/Lawn/Challenge.cpp
+@@ -1748,15 +1748,15 @@ void Challenge::UpdateConveyorBelt()
+ 		aSeedPickArray[0].mItem = SEED_PEASHOOTER;
+ 		aSeedPickArray[0].mWeight = 100;
+ 	}
+-	else if (mApp->mGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
++	else if (mApp->mGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2 || mApp->mGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3)
+ 	{
+ 		aSeedPickCount = 3;
+ 		aSeedPickArray[0].mItem = SEED_WALLNUT;
+-		aSeedPickArray[0].mWeight = 85;
++		aSeedPickArray[0].mWeight = mApp->mGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3 ? 65 : 85;
+ 		aSeedPickArray[1].mItem = SEED_EXPLODE_O_NUT;
+-		aSeedPickArray[1].mWeight = 15;
++		aSeedPickArray[1].mWeight = mApp->mGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3 ? 25 : 15;
+ 		aSeedPickArray[2].mItem = SEED_GIANT_WALLNUT;
+-		aSeedPickArray[2].mWeight = 15;
++		aSeedPickArray[2].mWeight = mApp->mGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3 ? 25 : 15;
+ 	}
+ 	else if (mApp->IsWallnutBowlingLevel())
+ 	{
+@@ -2691,7 +2691,7 @@ void Challenge::InitZombieWaves()
+ 		aList[ZOMBIE_PEA_HEAD] = true;
+ 		aList[ZOMBIE_WALLNUT_HEAD] = true;
+ 	}
+-	else if (aGameMode == GAMEMODE_CHALLENGE_WAR_AND_PEAS_2)
++	else if (aGameMode == GAMEMODE_CHALLENGE_WAR_AND_PEAS_2 || aGameMode == GAMEMODE_CHALLENGE_ZOMBOTANY_3)
+ 	{
+ 		aList[ZOMBIE_PEA_HEAD] = true;
+ 		aList[ZOMBIE_WALLNUT_HEAD] = true;
+@@ -2699,6 +2699,12 @@ void Challenge::InitZombieWaves()
+ 		aList[ZOMBIE_GATLING_HEAD] = true;
+ 		aList[ZOMBIE_SQUASH_HEAD] = true;
+ 		aList[ZOMBIE_TALLNUT_HEAD] = true;
++		if (aGameMode == GAMEMODE_CHALLENGE_ZOMBOTANY_3)
++		{
++			aList[ZOMBIE_PEA_HEAD] = true;
++			aList[ZOMBIE_JALAPENO_HEAD] = true;
++			aList[ZOMBIE_GATLING_HEAD] = true;
++		}
+ 	}
+ 	else if (mApp->IsShovelLevel())
+ 	{
+@@ -2715,7 +2721,7 @@ void Challenge::InitZombieWaves()
+ 			aList[ZOMBIE_POLEVAULTER] = true;
+ 			aList[ZOMBIE_NEWSPAPER] = true;
+ 		}
+-		else if (aGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
++		else if (aGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2 || aGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3)
+ 		{
+ 			aList[ZOMBIE_NORMAL] = true;
+ 			aList[ZOMBIE_TRAFFIC_CONE] = true;
+@@ -2724,6 +2730,11 @@ void Challenge::InitZombieWaves()
+ 			aList[ZOMBIE_NEWSPAPER] = true;
+ 			aList[ZOMBIE_DANCER] = true;
+ 			aList[ZOMBIE_DOOR] = true;
++			if (aGameMode == GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3)
++			{
++				aList[ZOMBIE_FOOTBALL] = true;
++				aList[ZOMBIE_GARGANTUAR] = true;
++			}
+ 		}
+ 	}
+ 	else if (mApp->IsStormyNightLevel())
+diff --git a/Lawn/Widget/ChallengeScreen.cpp b/Lawn/Widget/ChallengeScreen.cpp
+index d22a656..1186e23 100644
+--- a/Lawn/Widget/ChallengeScreen.cpp
++++ b/Lawn/Widget/ChallengeScreen.cpp
+@@ -240,6 +240,8 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
+ 	{
+ 		return aDef.mChallengeMode == GAMEMODE_CHALLENGE_FINAL_BOSS ? 1 : 0;
+ 	}
++	if (aDef.mPage == CHALLENGE_PAGE_EXPANSION)
++		return 0;
+ 	
+ 	if (mApp->IsTrialStageLocked())
+ 	{
+@@ -247,7 +249,7 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
+ 		{
+ 			return aDef.mChallengeMode == GAMEMODE_SCARY_POTTER_4 ? 1 : 2;
+ 		}
+-		else if (mPageIndex == CHALLENGE_PAGE_CHALLENGE && aDef.mChallengeMode >= GAMEMODE_CHALLENGE_RAINING_SEEDS)
++		else if ((mPageIndex == CHALLENGE_PAGE_CHALLENGE || mPageIndex == CHALLENGE_PAGE_EXPANSION) && aDef.mChallengeMode >= GAMEMODE_CHALLENGE_RAINING_SEEDS)
+ 		{
+ 			return aDef.mChallengeMode == GAMEMODE_CHALLENGE_RAINING_SEEDS ? 1 : 2;
+ 		}
+@@ -303,13 +305,13 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
+ 	else
+ 	{
+ 		int aIdxInPage = aDef.mRow * 5 + aDef.mCol;
+-		if ((aDef.mPage == CHALLENGE_PAGE_CHALLENGE || aDef.mPage == CHALLENGE_PAGE_SURVIVAL) && !mApp->HasFinishedAdventure())
++		if ((aDef.mPage == CHALLENGE_PAGE_CHALLENGE || aDef.mPage == CHALLENGE_PAGE_EXPANSION || aDef.mPage == CHALLENGE_PAGE_SURVIVAL) && !mApp->HasFinishedAdventure())
+ 		{
+ 			return aIdxInPage < 3 ? 0 : aIdxInPage == 3 ? 1 : 2;
+ 		}
+ 		else
+ 		{
+-			int aNumTrophies = mApp->GetNumTrophies(aDef.mPage);
++			int aNumTrophies = mApp->GetNumTrophies(aDef.mPage == CHALLENGE_PAGE_EXPANSION ? CHALLENGE_PAGE_CHALLENGE : aDef.mPage);
+ 			if (aDef.mPage == CHALLENGE_PAGE_LIMBO)
+ 			{
+ 				return 0;
+@@ -318,7 +320,7 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
+ 			{
+ 				return 10 - aNumTrophies;
+ 			}
+-			if (aDef.mPage == CHALLENGE_PAGE_SURVIVAL || aDef.mPage == CHALLENGE_PAGE_CHALLENGE)
++			if (aDef.mPage == CHALLENGE_PAGE_SURVIVAL || aDef.mPage == CHALLENGE_PAGE_CHALLENGE || aDef.mPage == CHALLENGE_PAGE_EXPANSION)
+ 			{
+ 				aNumTrophies += 3;
+ 			}
+@@ -614,7 +616,7 @@ void ChallengeScreen::ButtonDepress(int theId)
+ 	}
+ 
+ 	int aPageIndex = theId - ChallengeScreen::ChallengeScreen_Page;
+-	if (aPageIndex >= 0 && aPageIndex < 4)
++	if (aPageIndex >= 0 && aPageIndex < MAX_CHALLANGE_PAGES)
+ 	{
+ 		mPageIndex = (ChallengePage)aPageIndex;
+ 		UpdateButtons();
+diff --git a/LawnApp.cpp b/LawnApp.cpp
+index 8a8a965..c39e425 100644
+--- a/LawnApp.cpp
++++ b/LawnApp.cpp
+@@ -2133,7 +2133,7 @@ bool LawnApp::IsWallnutBowlingLevel()
+ 	if (mBoard == nullptr)
+ 		return false;
+ 
+-	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2)
++	if (mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2 || mGameMode == GameMode::GAMEMODE_CHALLENGE_WALLNUT_BOWLING_3)
+ 		return true;
+ 
+ 	return IsAdventureMode() && mPlayerInfo->mLevel == 5;

@@ -1,0 +1,3 @@
+[submodule "upstream/PlantsVsZombies-decompilation"]
+	path = upstream/PlantsVsZombies-decompilation
+	url = https://github.com/ruslan831/PlantsVsZombies-decompilation.git
